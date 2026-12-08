@@ -20,8 +20,9 @@ pip install -r requirements.txt
 ```
 
 Install torch first, from the CUDA index. Plain `pip install torch` pulls the
-CPU wheel from PyPI: everything imports, nothing errors, inference is ~30x
-slower.
+CPU wheel from PyPI: everything imports and nothing errors, but your GPU is
+never used. (No GPU at all? That is supported: see *No NVIDIA GPU (CPU only)*
+below.)
 
 **Pick the CUDA index by GPU generation — `cu128` is not universal.**
 
@@ -62,6 +63,43 @@ That checks the interpreter, numpy major version, CUDA with a real allocation,
 the GPU arch list, ffmpeg, and — importantly — that the gate actually emits
 bit-exact zeros. It also pre-downloads the ~400 MB of SepFormer weights so the
 first job isn't waiting on conference wifi.
+
+### No NVIDIA GPU (CPU only)
+
+The app runs on the CPU with the same results, only slower. Install the CPU
+build of torch instead of a CUDA one:
+
+```bash
+py -3.12 -m venv .venv && .venv\Scripts\activate
+pip install torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+```
+
+There is nothing to configure: with no CUDA, the app picks the CPU by itself.
+`run.bat --preflight` then reports `READY on cpu` with one expected warning,
+*CUDA NOT available*.
+
+Start the server directly rather than with `run.bat`:
+
+```bash
+.venv\Scripts\python.exe -m app.main
+```
+
+`run.bat` caps PyTorch at 4 threads (`OMP_NUM_THREADS=4`), which doubled the
+CPU time in the test below.
+
+Measured on 2026-12-09 in a fresh environment, on a 10 s clip with two faces
+(time: lower is better):
+
+| Hardware | Time | × clip length |
+|:--|--:|--:|
+| RTX 5060 laptop GPU, 8 GB | 38 s | ≈ 4× (including start-up) |
+| CPU, all cores (Ryzen 9 9955HX, 16 cores) | 246 s | ≈ 25× |
+| CPU, `run.bat`'s 4 threads | 501 s | ≈ 50× |
+
+The CPU output matches the GPU output to 61–66 dB below the signal, which is
+rounding only. A smaller CPU will be slower. Training a team adapter (below)
+still needs a CUDA GPU.
 
 ### VRAM
 

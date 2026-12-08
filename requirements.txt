@@ -10,6 +10,18 @@
 #   pip install torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cuXXX
 #   pip install -r requirements.txt
 #
+# NO NVIDIA GPU?  Use the CPU build instead of cuXXX:
+#
+#   pip install torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+#
+#   Verified 2026-12-09 in a fresh venv: installs with no CUDA and no nvidia
+#   packages, the app picks the CPU by itself, and the output matches the GPU's
+#   to 61-66 dB (rounding only).  It is slower: a 10 s two-face clip took 246 s
+#   on a 16-core Ryzen 9 9955HX vs 38 s on an RTX 5060 laptop GPU.  Start the
+#   server with `python -m app.main`, not run.bat (run.bat pins
+#   OMP_NUM_THREADS=4, which doubled the CPU time).  Adapter training still
+#   needs CUDA.  Details: README, "No NVIDIA GPU (CPU only)".
+#
 # >>> PICK cuXXX BY GPU GENERATION -- THIS IS NOT INTERCHANGEABLE. <<<
 #
 #   Ada / Ampere / Blackwell (RTX 30xx, 40xx, 50xx)  ->  cu128
